@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yearboop: Daily Timeline Puzzle Game</title>
+<meta name="description" content="Drag seven moments from pop culture and history into order. A free new timeline puzzle every day.">
+<meta name="theme-color" content="#1d72e8">
+<link rel="canonical" href="https://yearboop.com/">
+<meta property="og:type" content="website"><meta property="og:title" content="Yearboop: Daily Timeline Puzzle Game"><meta property="og:description" content="Drag seven moments from pop culture and history into order. New every day."><meta property="og:url" content="https://yearboop.com/"><meta property="og:image" content="https://yearboop.com/yearboop-share.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="events.json" as="fetch" crossorigin>
+<link rel="icon" type="image/png" href="favicon.png">
+<script>
+// Paste your Google Analytics ID between the quotes to turn tracking on.
+const GA_ID='';
+if(GA_ID){const a=document.createElement('script');a.async=true;a.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(a);window.dataLayer=[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',GA_ID)}
+</script>
+<style>
+:root{--bg:#eef3f8;--ink:#14233b;--soft:#52637d;--card:#fff;--line:#c5d2e2}
+@media(prefers-color-scheme:dark){:root{--bg:#101a2b;--ink:#eaf1fb;--soft:#a5b5cd;--card:#223352;--line:#40557c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.3 system-ui,sans-serif;text-align:center;padding:env(safe-area-inset-top) 12px calc(16px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none}
+main{max-width:480px;margin:0 auto}
+header{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:10px}
+h1{margin:0;font-size:1.9rem;letter-spacing:-.02em}
+p{margin:6px 0;color:var(--soft)}
+.end{font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+ol{list-style:none;padding:0;margin:0}
+li{position:relative;display:flex;align-items:center;gap:10px;height:clamp(48px,7.4vh,64px);margin:6px 0;padding:0 14px;border-radius:14px;background:var(--card);box-shadow:0 2px 0 var(--line);text-align:left;font-size:clamp(.85rem,3.9vw,1rem);cursor:grab;touch-action:none;-webkit-touch-callout:none;transition:transform .15s}
+li span{flex:1}
+li:not(.done)::after{content:"⠿";color:var(--soft);font-size:1.3rem}
+li.done{cursor:default}
+li.ok{background:#3aa968;color:#fff;box-shadow:0 2px 0 #27804c}
+li.drag{z-index:2;transition:none;cursor:grabbing;box-shadow:0 10px 24px #0004;outline:3px solid #1d72e8}
+button{font:700 1rem system-ui,sans-serif;border-radius:12px;border:2px solid transparent;padding:12px;cursor:pointer;touch-action:manipulation}
+.go{background:#1d72e8;color:#fff;width:100%}
+.alt{background:transparent;color:var(--ink);border-color:var(--line);width:100%}
+.icon{width:30px;height:30px;padding:0;border-radius:50%;background:transparent;color:var(--ink);border-color:var(--ink)}
+@media(hover:hover){.go:hover{background:#155cc4}.alt:hover,.icon:hover{background:#cbe8f8;color:#14233b}}
+.go:active{background:#0a469e}.alt:active,.icon:active{background:#32aeea;color:#14233b}
+.bmc{display:block;margin:14px 0;padding:12px;border-radius:12px;background:#ffdd00;color:#14233b;font-weight:700;text-decoration:none}
+.bmc:hover{background:#ffea70}.bmc:active{background:#ffc300}
+dialog{width:min(92vw,380px);border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:22px}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 10px}
+input,textarea{display:block;width:100%;margin-bottom:10px;padding:12px;font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);-webkit-user-select:text;user-select:text}
+.row{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+footer{font-size:.85rem;color:var(--soft)}footer a{color:inherit}
+.sub{margin:2px 0 6px}
+li{height:clamp(44px,calc((100vh - 270px)/7 - 6px),64px);height:clamp(44px,calc((100svh - 270px)/7 - 6px),64px);line-height:1.2}
+li.ok{background:#23814b;box-shadow:0 2px 0 #165c34}
+li.miss{background:#fff1bd;color:#14233b;box-shadow:0 2px 0 #e0c96a}
+.end{margin:2px 0}
+.dots{letter-spacing:4px;color:#1d72e8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;font-size:.75rem}
+.stats b{display:block;font-size:1.4rem}
+#end{text-align:center}#end .row{grid-template-columns:1fr 2fr;margin-top:12px}
+#etext{white-space:pre-line;line-height:1.35}
+.row,#end .row{grid-template-columns:2fr 1fr}
+.sub{font-size:min(.95rem,3.7vw);white-space:nowrap}
+#msg{margin:8px 0}
+</style></head><body><main>
+<header><h1>Yearboop</h1><button class="icon" id="hb" aria-label="How to play">?</button></header>
+<p class="sub">Drag into order: oldest (top) to newest (bottom).</p>
+<ol id="list"></ol>
+<p id="msg" role="status">Loading…</p>
+<button class="go" id="act" disabled>Check order</button>
+<a class="bmc" href="https://www.buymeacoffee.com/tinyinfinity" target="_blank" rel="noopener">☕ Buy Me a Coffee</a>
+<footer>© 2027 Yearboop. All rights reserved. | <a href="#" id="cl">Contact me</a></footer></main>
+<dialog id="end"><h2 id="etitle"></h2><p id="etext"></p>
+<div class="stats"><div><b id="p"></b>Played</div><div><b id="w"></b>Win %</div><div><b id="k"></b>Streak</div><div><b id="m"></b>Best</div></div>
+<p>Next puzzle in <b id="next"></b></p><div class="row"><button class="go" id="share">Share</button><button class="alt" id="ex">Close</button></div></dialog>
+<dialog id="help"><h2>How to play</h2><p>Drag seven moments into order, oldest at the top. Then tap <b>Check order</b>.</p><p>Cards in the right spot turn green, show their year and lock. You have three checks.</p><button class="go" id="hx">Let’s play</button></dialog>
+<dialog id="contact"><h2>Contact me</h2><form action="https://formspree.io/f/xovjgvvq" method="POST"><input type="hidden" name="_subject" value="Yearboop message"><input name="name" placeholder="Name" aria-label="Name" required><input type="email" name="_replyto" placeholder="Email" aria-label="Email" required><textarea name="message" placeholder="Message" aria-label="Message" rows="4" maxlength="500" required></textarea><div class="row"><button class="go">Send</button><button type="button" class="alt" id="cx">Close</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id),N=7,CHECKS=3;
+function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mix(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Every day gets its own shuffle of the whole list. Years in a puzzle are 4+ apart.
+function puzzle(bank,n){
+  const r=rng(n*7919+17),hand=[];
+  for(const e of mix(bank,r)){if(hand.every(h=>Math.abs(h.y-e.y)>=4))hand.push(e);if(hand.length===N)break}
+  const s=sorted(hand);if(hand.every((e,i)=>e===s[i]))hand.reverse();return hand;
+}
+const sorted=a=>a.slice().sort((x,y)=>x.y-y.y);
+const now=new Date(),num=Math.max(0,(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,11,28))/864e5);
+let items,answer,s,drag=null;
+const save=()=>{s.order=items.map(e=>e.t);try{localStorage.setItem('yearboop',JSON.stringify(s))}catch(e){}};
+const locked=i=>s.done||!!s.locks[i];
+function draw(){
+  $('list').innerHTML='';
+  items.forEach((e,i)=>{
+    const li=document.createElement('li');li.dataset.i=i;li.tabIndex=locked(i)?-1:0;li.innerHTML='<span></span>';li.firstChild.textContent=e.t;
+    if(s.locks[i])li.className='ok';else if(s.done)li.className='miss';
+    if(locked(i)){li.classList.add('done');li.insertAdjacentHTML('beforeend','<b>'+e.y+'</b>')}
+    $('list').appendChild(li);
+  });
+  const left=CHECKS-s.rows.length;
+  const right=s.locks.filter(Boolean).length;
+  $('msg').innerHTML=s.done?(s.won?'Nailed it! Come back tomorrow.':'So close. Here’s the correct timeline.'):(s.rows.length?right+' of 7 in place. ':'')+'<span class="dots" aria-hidden="true">'+'●'.repeat(left)+'○'.repeat(CHECKS-left)+'</span> '+left+(left===1?' check left':' checks left');
+  $('act').textContent=s.done?'See results':'Check order';$('act').disabled=false;
+}
+const free=()=>items.map((_,i)=>i).filter(i=>!locked(i));
+// The new order if the card at "from" goes to "to". Locked cards stay put.
+function moved(from,to){const f=free(),cards=f.map(i=>items[i]);cards.splice(f.indexOf(to),0,...cards.splice(f.indexOf(from),1));const out=items.slice();f.forEach((i,k)=>out[i]=cards[k]);return out}
+const list=$('list');
+list.onpointerdown=e=>{const li=e.target.closest('li');if(!li||drag||e.button||locked(+li.dataset.i))return;
+  const rows=[...list.children];drag={li,rows,from:+li.dataset.i,to:+li.dataset.i,y:e.clientY,id:e.pointerId,tops:rows.map(r=>r.offsetTop)};li.classList.add('drag');list.setPointerCapture(e.pointerId)};
+list.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const {li,rows,from,tops,y}=drag,dy=e.clientY-y,at=tops[from]+dy;
+  drag.to=free().reduce((a,b)=>Math.abs(tops[b]-at)<Math.abs(tops[a]-at)?b:a);
+  const next=moved(from,drag.to);
+  rows.forEach((r,i)=>r.style.transform=r===li?`translateY(${dy}px) scale(1.02)`:`translateY(${tops[next.indexOf(items[i])]-tops[i]}px)`)};
+const drop=ok=>e=>{if(!drag||e.pointerId!==drag.id)return;if(ok){items=moved(drag.from,drag.to);save()}drag=null;draw()};
+list.onpointerup=drop(true);list.onpointercancel=drop(false);
+list.onkeydown=e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key];if(!d)return;e.preventDefault();const i=+e.target.dataset.i,f=free(),j=f[f.indexOf(i)+d];if(j===undefined)return;items=moved(i,j);save();draw();list.children[j].focus()};
+function results(){
+  const n=new Date(),left=Math.ceil((new Date(n).setHours(24,0,0,0)-n)/60000),t=s.totals||{p:0,w:0,m:0};
+  $('etitle').textContent=s.won?'You got it!':'Good try!';$('etext').textContent=s.rows.join('\n');
+  $('p').textContent=t.p;$('w').textContent=t.p?Math.round(100*t.w/t.p):0;$('k').textContent=s.last>=num-1?s.streak:0;$('m').textContent=t.m;
+  $('next').textContent=Math.floor(left/60)+'h '+left%60+'m';if(!$('end').open)$('end').showModal();
+}
+$('share').onclick=async()=>{
+  const t='Yearboop #'+(num+1)+' '+(s.won?s.rows.length:'X')+'/'+CHECKS+'\n'+s.rows.join('\n')+'\n'+location.href.split('#')[0];
+  if(navigator.share){try{return await navigator.share({text:t})}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(t);$('share').textContent='Copied!'}catch(e){prompt('Copy your result:',t)}
+};
+$('ex').onclick=()=>$('end').close();
+$('act').onclick=()=>{
+  if(s.done)return results();
+  s.locks=items.map((e,i)=>e===answer[i]);s.rows.push(s.locks.map(x=>x?'🟩':'⬜').join(''));
+  s.won=s.locks.every(x=>x);
+  if(s.won||s.rows.length===CHECKS){s.done=true;s.streak=s.won?(s.last===num-1?s.streak+1:1):0;s.last=num;
+    const t=s.totals||{p:0,w:0,m:0};t.p++;if(s.won)t.w++;t.m=Math.max(t.m,s.streak);s.totals=t;
+    if(!s.won){const right=new Set(items.filter((e,i)=>s.locks[i]));items=answer.slice();s.locks=items.map(e=>right.has(e))}}
+  save();draw();if(s.done)setTimeout(results,700);
+};
+$('hb').onclick=()=>$('help').showModal();$('hx').onclick=()=>$('help').close();
+$('cl').onclick=e=>{e.preventDefault();$('contact').showModal()};$('cx').onclick=()=>$('contact').close();
+document.addEventListener('contextmenu',e=>{if(!(matchMedia('(pointer:coarse)').matches&&e.target.closest('input,textarea')))e.preventDefault()});
+// a new puzzle at 12 a.m. local time
+setInterval(()=>{if(new Date().toDateString()!==now.toDateString())location.reload()},15000);
+document.addEventListener('touchstart',()=>{},{passive:true});
+document.addEventListener('visibilitychange',()=>{const d=new Date();if(!document.hidden&&d.toDateString()!==now.toDateString())location.reload()});
+function start(data){
+  const bank=data.map(([y,t])=>({y,t}));const start=puzzle(bank,num);answer=sorted(start);
+  let st={};try{st=JSON.parse(localStorage.getItem('yearboop'))||{}}catch(e){}
+  items=st.num===num&&st.locks?st.order.map(t=>start.find(e=>e.t===t)):[];
+  if(items.length===N&&items.every(Boolean))s=st;
+  else{items=start;s={num,order:[],rows:[],locks:[],done:false,won:false,streak:st.streak||0,last:st.last??-9,totals:st.totals}}
+  draw();
+}
+// Built-in copy, used only if events.json cannot be read.
+const BACKUP=[[1877,"Edison invents the phonograph"],[1879,"Edison demonstrates his light bulb"],[1881,"The American Red Cross is founded"],[1883,"Krakatoa erupts"],[1883,"The Brooklyn Bridge opens"],[1886,"Coca-Cola is first sold"],[1886,"The Statue of Liberty is dedicated"],[1887,"Sherlock Holmes first appears in print"],[1889,"The Eiffel Tower opens"],[1891,"Basketball is invented"],[1892,"Ellis Island opens to immigrants"],[1893,"New Zealand gives women the vote"],[1894,"The Jungle Book is published"],[1895,"The Lumière brothers hold their first public film show"],[1896,"The Klondike Gold Rush begins"],[1896,"The first modern Olympics"],[1897,"Dracula is published"],[1898,"The Spanish-American War"],[1900,"The Paris Métro opens"],[1900,"The Wonderful Wizard of Oz is published"],[1901,"The first Nobel Prizes are awarded"],[1901,"Theodore Roosevelt becomes president"],[1902,"The first teddy bears are made"],[1903,"The Wright brothers’ first flight"],[1903,"The first World Series"],[1904,"The New York City subway opens"],[1905,"Einstein publishes special relativity"],[1905,"Norway becomes independent from Sweden"],[1906,"The San Francisco earthquake"],[1907,"Oklahoma becomes a state"],[1908,"Ford’s Model T goes on sale"],[1909,"The NAACP is founded"],[1910,"The Boy Scouts of America is founded"],[1911,"Amundsen reaches the South Pole"],[1911,"The Mona Lisa is stolen"],[1912,"Arizona becomes a state"],[1912,"The Titanic sinks"],[1913,"Ford starts its moving assembly line"],[1913,"The first modern crossword is printed"],[1914,"The Panama Canal opens"],[1914,"World War I begins"],[1915,"The Lusitania is sunk"],[1916,"The US National Park Service is created"],[1917,"The Bolsheviks seize power in Russia"],[1919,"Prohibition is ratified"],[1919,"The Treaty of Versailles is signed"],[1920,"US women win the right to vote nationwide"],[1921,"The first Miss America pageant"],[1922,"King Tut’s tomb is discovered"],[1922,"Ulysses is published"],[1923,"The Hollywood sign goes up"],[1924,"Rhapsody in Blue premieres"],[1924,"The first Macy’s Thanksgiving Day Parade"],[1925,"The Great Gatsby is published"],[1926,"The first liquid-fueled rocket flies"],[1926,"Winnie-the-Pooh is published"],[1927,"Lindbergh flies solo across the Atlantic"],[1927,"The Jazz Singer brings talkies to theaters"],[1928,"Mickey Mouse stars in Steamboat Willie"],[1928,"Penicillin is discovered"],[1929,"The Wall Street Crash"],[1929,"The first Academy Awards"],[1930,"Pluto is discovered"],[1930,"The first FIFA World Cup"],[1930,"The first Nancy Drew book is published"],[1931,"Boris Karloff stars in Frankenstein"],[1931,"The Empire State Building opens"],[1932,"Amelia Earhart flies solo across the Atlantic"],[1932,"Lake Placid hosts its first Winter Olympics"],[1933,"Franklin D. Roosevelt is first inaugurated"],[1933,"Prohibition ends in the US"],[1933,"The original King Kong hits theaters"],[1934,"Bonnie and Clyde are killed"],[1935,"Parker Brothers starts selling Monopoly"],[1935,"The first Major League night game"],[1936,"Gone with the Wind is published"],[1936,"Jesse Owens wins four golds in Berlin"],[1936,"The Hoover Dam is completed"],[1937,"Disney releases Snow White"],[1937,"The Golden Gate Bridge opens"],[1937,"The Hindenburg disaster"],[1937,"The Hobbit is published"],[1938,"Superman debuts in comics"],[1938,"The War of the Worlds radio broadcast"],[1939,"Judy Garland stars in The Wizard of Oz"],[1940,"Bugs Bunny makes his official debut"],[1940,"The McDonald brothers open their first restaurant"],[1941,"Citizen Kane premieres"],[1941,"The attack on Pearl Harbor"],[1942,"Bambi hits theaters"],[1942,"Casablanca premieres"],[1943,"Oklahoma! opens on Broadway"],[1944,"D-Day"],[1945,"Animal Farm is published"],[1945,"The United Nations is founded"],[1945,"World War II ends"],[1946,"It’s a Wonderful Life premieres"],[1947,"India gains independence"],[1947,"Jackie Robinson joins the Dodgers"],[1948,"The State of Israel is founded"],[1949,"Mao proclaims the People’s Republic of China"],[1949,"NATO is formed"],[1949,"Orwell’s Nineteen Eighty-Four is published"],[1950,"The Korean War begins"],[1950,"The Peanuts comic strip debuts"],[1951,"I Love Lucy premieres"],[1951,"The Catcher in the Rye is published"],[1952,"Elizabeth II becomes queen"],[1952,"Singin’ in the Rain hits theaters"],[1953,"Dwight Eisenhower becomes president"],[1953,"First summit of Mount Everest"],[1953,"The first issue of TV Guide"],[1953,"The structure of DNA is described"],[1954,"Brown v. Board of Education"],[1954,"Elvis records “That’s All Right”"],[1954,"The Lord of the Rings begins publication"],[1954,"The first four-minute mile"],[1955,"Disneyland opens"],[1955,"James Dean dies"],[1955,"Rosa Parks refuses to give up her seat"],[1956,"Elvis Presley releases his debut album"],[1956,"Grace Kelly marries Prince Rainier"],[1956,"My Fair Lady opens on Broadway"],[1957,"The Cat in the Hat is published"],[1957,"The Soviet Union launches Sputnik"],[1958,"NASA is founded"],[1958,"The Hula Hoop craze"],[1959,"Alaska and Hawaii become states"],[1959,"Barbie dolls go on sale"],[1959,"Fidel Castro takes power in Cuba"],[1959,"Miles Davis releases Kind of Blue"],[1959,"The St. Lawrence Seaway opens"],[1960,"Psycho hits theaters"],[1960,"The first televised presidential debates"],[1960,"To Kill a Mockingbird is published"],[1961,"Breakfast at Tiffany’s hits theaters"],[1961,"The Berlin Wall goes up"],[1961,"West Side Story hits theaters"],[1961,"Yuri Gagarin orbits the Earth"],[1962,"Marilyn Monroe dies"],[1962,"The Cuban Missile Crisis"],[1962,"The first James Bond film, Dr. No"],[1963,"Martin Luther King Jr. gives “I Have a Dream”"],[1963,"President Kennedy is assassinated"],[1964,"Mary Poppins hits theaters"],[1964,"The Beatles play The Ed Sullivan Show"],[1964,"The Civil Rights Act is signed"],[1964,"The Ford Mustang debuts"],[1965,"A Charlie Brown Christmas first airs"],[1965,"Canada adopts the maple leaf flag"],[1965,"The Sound of Music hits theaters"],[1965,"The US Voting Rights Act is signed"],[1966,"England wins soccer’s World Cup at home"],[1966,"Star Trek premieres"],[1966,"The Beach Boys release Pet Sounds"],[1967,"The Beatles release Sgt. Pepper"],[1967,"The first Super Bowl"],[1968,"2001: A Space Odyssey hits theaters"],[1968,"Martin Luther King Jr. is assassinated"],[1968,"The Beatles release “Hey Jude”"],[1969,"Abbey Road is released"],[1969,"Sesame Street premieres"],[1969,"The first Moon landing"],[1970,"Simon & Garfunkel release “Bridge over Troubled Water”"],[1970,"The first Earth Day"],[1971,"Bangladesh becomes independent"],[1971,"Carole King releases Tapestry"],[1971,"Intel releases its first microprocessor"],[1971,"Marvin Gaye releases What’s Going On"],[1971,"Walt Disney World opens"],[1971,"Willy Wonka & the Chocolate Factory hits theaters"],[1972,"David Bowie releases Ziggy Stardust"],[1972,"President Nixon visits China"],[1972,"The Godfather hits theaters"],[1972,"The Watergate break-in"],[1973,"Pink Floyd releases The Dark Side of the Moon"],[1973,"The Exorcist terrifies audiences"],[1973,"The Sydney Opera House opens"],[1974,"ABBA wins Eurovision with “Waterloo”"],[1974,"Hank Aaron passes Babe Ruth’s home run record"],[1974,"President Nixon resigns"],[1975,"Bruce Springsteen releases Born to Run"],[1975,"Jaws hits theaters"],[1975,"Microsoft is founded"],[1975,"Saturday Night Live premieres"],[1976,"Apple is founded"],[1976,"Rocky hits theaters"],[1976,"The Eagles release Hotel California"],[1976,"The US celebrates its Bicentennial"],[1977,"Fleetwood Mac releases Rumours"],[1977,"Saturday Night Fever hits theaters"],[1977,"Star Wars hits theaters"],[1978,"Christopher Reeve stars in Superman"],[1978,"Grease hits theaters"],[1978,"The Camp David Accords are signed"],[1979,"Alien hits theaters"],[1979,"Margaret Thatcher becomes prime minister"],[1979,"Pink Floyd releases The Wall"],[1979,"Sony releases the Walkman"],[1980,"AC/DC releases Back in Black"],[1980,"CNN launches"],[1980,"John Lennon is killed"],[1980,"Mount St. Helens erupts"],[1980,"Pac-Man arrives in arcades"],[1980,"The Empire Strikes Back hits theaters"],[1980,"The Rubik’s Cube goes on sale worldwide"],[1981,"MTV launches"],[1981,"Raiders of the Lost Ark hits theaters"],[1981,"Ronald Reagan takes office"],[1981,"Sandra Day O’Connor joins the Supreme Court"],[1981,"The first Space Shuttle launch"],[1982,"Cheers premieres"],[1982,"Michael Jackson releases Thriller"],[1983,"Michael Jackson debuts the moonwalk on TV"],[1983,"Return of the Jedi hits theaters"],[1983,"Sally Ride becomes the first American woman in space"],[1984,"Apple launches the Macintosh"],[1984,"Bruce Springsteen releases Born in the U.S.A."],[1984,"Ghostbusters hits theaters"],[1984,"Madonna releases Like a Virgin"],[1984,"Prince releases Purple Rain"],[1985,"Back to the Future hits theaters"],[1985,"Nintendo brings the NES to the US"],[1985,"“We Are the World” is released"],[1986,"Paul Simon releases Graceland"],[1986,"The Challenger disaster"],[1986,"The Chernobyl disaster"],[1986,"The Oprah Winfrey Show goes national"],[1986,"Top Gun hits theaters"],[1987,"Dirty Dancing hits theaters"],[1987,"Guns N’ Roses release Appetite for Destruction"],[1987,"The Joshua Tree by U2 is released"],[1988,"Die Hard hits theaters"],[1988,"The Phantom of the Opera opens on Broadway"],[1988,"Who Framed Roger Rabbit hits theaters"],[1989,"Disney’s animated The Little Mermaid opens"],[1989,"Madonna releases Like a Prayer"],[1989,"Seinfeld premieres"],[1989,"The Berlin Wall falls"],[1989,"The Exxon Valdez oil spill"],[1990,"East and West Germany reunite"],[1990,"Ghost hits theaters"],[1990,"Home Alone hits theaters"],[1990,"Nelson Mandela is freed"],[1990,"The Hubble Space Telescope launches"],[1991,"Disney’s animated Beauty and the Beast opens"],[1991,"Nirvana releases Nevermind"],[1991,"The Soviet Union dissolves"],[1992,"Disneyland Paris opens"],[1992,"Disney’s animated Aladdin opens"],[1992,"Dr. Dre releases The Chronic"],[1992,"The Barcelona Olympics"],[1993,"Bill Clinton takes office"],[1993,"Czechoslovakia splits into two countries"],[1993,"Jurassic Park hits theaters"],[1993,"Schindler’s List hits theaters"],[1993,"The European Union is established"],[1994,"Forrest Gump hits theaters"],[1994,"Friends premieres"],[1994,"Mandela is elected president of South Africa"],[1994,"Pulp Fiction hits theaters"],[1994,"The Channel Tunnel opens"],[1995,"Alanis Morissette releases Jagged Little Pill"],[1995,"Amazon sells its first book"],[1995,"The first eBay auction"],[1995,"Toy Story hits theaters"],[1996,"Dolly the sheep is born"],[1996,"Independence Day hits theaters"],[1996,"The Spice Girls release “Wannabe”"],[1996,"The first Pokémon games appear in Japan"],[1997,"James Cameron’s Titanic hits theaters"],[1997,"Princess Diana dies"],[1997,"Radiohead releases OK Computer"],[1997,"The handover of Hong Kong"],[1998,"Google is founded"],[1998,"Lauryn Hill releases The Miseducation of Lauryn Hill"],[1998,"Saving Private Ryan hits theaters"],[1998,"Sex and the City premieres"],[1998,"The International Space Station begins construction"],[1999,"Nunavut becomes a Canadian territory"],[1999,"Panama takes control of the Panama Canal"],[1999,"SpongeBob SquarePants premieres"],[1999,"The Matrix hits theaters"],[1999,"The Sixth Sense hits theaters"],[1999,"The euro is introduced"],[2000,"Eminem releases The Marshall Mathers LP"],[2000,"Gladiator hits theaters"],[2000,"Survivor premieres in the US"],[2001,"Apple unveils the iPod"],[2001,"Shrek hits theaters"],[2001,"The first Harry Potter film"],[2001,"Wikipedia launches"],[2002,"American Idol premieres"],[2002,"East Timor becomes independent"],[2002,"Norah Jones releases Come Away with Me"],[2002,"Tobey Maguire stars in Spider-Man"],[2003,"Finding Nemo hits theaters"],[2003,"The Human Genome Project is completed"],[2003,"The Space Shuttle Columbia disaster"],[2004,"Facebook launches"],[2004,"Green Day releases American Idiot"],[2004,"Lindsay Lohan stars in Mean Girls"],[2004,"Lost premieres"],[2004,"The Indian Ocean tsunami"],[2004,"The Red Sox end their 86-year title drought"],[2005,"Angela Merkel becomes Germany’s chancellor"],[2005,"Hurricane Katrina"],[2005,"The Office premieres in the US"],[2005,"YouTube is founded"],[2006,"Amy Winehouse releases Back to Black"],[2006,"High School Musical premieres"],[2006,"Pluto is reclassified as a dwarf planet"],[2006,"Twitter launches"],[2007,"Apple unveils the iPhone"],[2007,"Mad Men premieres"],[2007,"The final Harry Potter book is published"],[2008,"Barack Obama is elected president"],[2008,"Breaking Bad premieres"],[2008,"Iron Man launches the Marvel films"],[2008,"Lady Gaga releases The Fame"],[2009,"Michael Jackson dies"],[2009,"The Miracle on the Hudson landing"],[2010,"A major earthquake devastates Haiti"],[2010,"Apple unveils the iPad"],[2010,"Instagram launches"],[2010,"The Burj Khalifa opens"],[2010,"Toy Story 3 hits theaters"],[2011,"Adele releases 21"],[2011,"Game of Thrones premieres"],[2011,"Prince William marries Kate Middleton"],[2011,"South Sudan becomes a country"],[2011,"The final Space Shuttle mission"],[2012,"Curiosity lands on Mars"],[2012,"Gangnam Style becomes a sensation"],[2012,"The Avengers hits theaters"],[2013,"Daft Punk releases Random Access Memories"],[2013,"Disney releases Frozen"],[2013,"Netflix releases House of Cards"],[2013,"Pope Francis is elected"],[2013,"Prince George is born"],[2014,"Malala Yousafzai wins the Nobel Peace Prize"],[2014,"Taylor Swift releases the original 1989 album"],[2014,"The ice bucket challenge goes viral"],[2015,"Hamilton opens on Broadway"],[2015,"Star Wars: The Force Awakens hits theaters"],[2015,"The US Supreme Court legalizes same-sex marriage"],[2016,"Beyoncé releases Lemonade"],[2016,"David Bowie dies"],[2016,"Stranger Things premieres"],[2016,"The Cubs end their 108-year World Series drought"],[2016,"The UK votes for Brexit"],[2017,"Donald Trump is first inaugurated"],[2017,"The #MeToo movement goes viral"],[2018,"A Star Is Born, with Lady Gaga, hits theaters"],[2018,"Prince Harry marries Meghan Markle"],[2019,"Avengers: Endgame hits theaters"],[2019,"Billie Eilish releases her debut album"],[2019,"Game of Thrones airs its finale"],[2019,"Notre-Dame cathedral burns"],[2019,"The first picture of a black hole"],[2020,"COVID-19 is declared a pandemic"],[2020,"Kobe Bryant dies"],[2020,"Taylor Swift releases Folklore"],[2021,"Kamala Harris becomes vice president"],[2021,"Squid Game premieres on Netflix"],[2021,"The James Webb Space Telescope launches"],[2022,"Argentina and Messi win the World Cup"],[2022,"Queen Elizabeth II dies"],[2022,"Top Gun: Maverick hits theaters"],[2023,"King Charles III is crowned"],[2023,"Oppenheimer hits theaters"],[2023,"Taylor Swift’s Eras Tour film hits theaters"],[2023,"The Barbie movie hits theaters"],[2024,"Breaking debuts at the Olympics"]];
+fetch('events.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(start).catch(()=>start(BACKUP));
+</script></body></html>
