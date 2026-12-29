@@ -78,6 +78,16 @@ li.drag{outline:0;border-color:#878a8c;box-shadow:0 10px 24px #0003}
 .go:active{background:#4a7d46}.alt:active,.icon:active,.bmc:active{background:#878a8c;color:#fff}
 .step i,.step:nth-of-type(2) i,.step:nth-of-type(3) i{background:#6aaa64;color:#fff}
 .step{border:2px solid var(--edge)}.stats div{border:2px solid var(--edge)}.stats b{color:var(--ink)}
+/* title: solid and roomier */
+header{gap:14px;margin-top:16px}h1{gap:12px;letter-spacing:.015em}h1 i{color:inherit}.sub{margin:10px 0 8px}
+/* Rootboop's blue and yellow buttons */
+.go{background:#1d72e8;color:#fff}
+@media(hover:hover){.go:hover{background:#155cc4}.bmc:hover{background:#ffe85b}}
+.go:active{background:#0a469e}
+.bmc{background:#ffdd00;color:#14233b;border:1px solid #e6bd00}
+.bmc:active{background:#efc400;color:#14233b}
+/* missed cards: Wordle gold, meaning right card, wrong spot */
+li.miss{background:#c9b458;border-color:#c9b458;color:#fff}
 </style></head><body><main>
 <header><h1><svg viewBox="0 0 512 512" width="44" height="44" aria-hidden="true"><rect width="512" height="512" rx="110" fill="#6aaa64"/><rect x="80" y="112" width="352" height="320" rx="72" fill="#fff"/><path d="M164 80v70M348 80v70" stroke="#c9b458" stroke-width="44" stroke-linecap="round"/><path d="M160 254q30-40 60 0M292 254q30-40 60 0M212 326q44 52 88 0" fill="none" stroke="#1a1a1b" stroke-width="24" stroke-linecap="round"/><ellipse cx="144" cy="320" rx="30" ry="20" fill="#ff8fab"/><ellipse cx="368" cy="320" rx="30" ry="20" fill="#ff8fab"/></svg><span>Year<i>boop</i></span></h1><button class="icon" id="hb" aria-label="How to play">?</button></header>
 <p class="sub">Drag into order: oldest (top) to newest (bottom).</p>
@@ -153,7 +163,7 @@ $('share').onclick=async()=>{
 $('ex').onclick=()=>$('end').close();
 $('act').onclick=()=>{
   if(s.done)return results();
-  s.locks=items.map((e,i)=>e===answer[i]);s.rows.push(s.locks.map(x=>x?'🟩':'⬜').join(''));
+  s.locks=items.map((e,i)=>e===answer[i]);s.rows.push(s.locks.map(x=>x?'🟩':'🟨').join(''));
   s.won=s.locks.every(x=>x);
   if(s.won||s.rows.length===CHECKS){s.done=true;s.streak=s.won?(s.last===num-1?s.streak+1:1):0;s.last=num;
     const t=s.totals||{p:0,w:0,m:0};t.p++;if(s.won)t.w++;t.m=Math.max(t.m,s.streak);s.totals=t;
