@@ -88,6 +88,26 @@ header{gap:14px;margin-top:16px}h1{gap:12px;letter-spacing:.015em}h1 i{color:inh
 .bmc:active{background:#efc400;color:#14233b}
 /* missed cards: Wordle gold, meaning right card, wrong spot */
 li.miss{background:#c9b458;border-color:#c9b458;color:#fff}
+/* missed cards: outlined, so solid green stays the only "win" fill */
+:root{--miss:#d93a40;--missbg:#fff;--misstag:#fff}
+@media(prefers-color-scheme:dark){:root{--miss:#ff7378;--missbg:#21181a;--misstag:#21181a}}
+li.miss{background:var(--missbg);border-color:var(--miss);color:var(--ink)}
+li.miss b{background:var(--miss);color:var(--misstag)}
+/* footer link */
+footer a{display:inline-block;padding:4px 8px;border-radius:8px;font-weight:700}
+@media(hover:hover){footer a:hover{color:#fff;background:#1d72e8;text-decoration:none}}
+footer a:active{color:#fff;background:#0a469e}
+/* fill the visible screen exactly: the cards take whatever height is left */
+html{overscroll-behavior:none}
+body{min-height:0;margin:0;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+main{display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:520px}
+main>*{flex:none}
+header{margin-top:10px}.sub{margin:6px 0}
+main>ol{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(4px,.9dvh,8px);margin:4px 0 0}
+li{flex:1;height:auto;min-height:0;max-height:64px;margin:0}
+#msg{margin:8px 0}.go{padding:12px}
+.bmc{margin:10px 0 8px;padding:11px}footer{padding-bottom:6px}
+@media(max-height:700px){header{margin-top:6px}h1{font-size:1.7rem}h1 svg{width:36px;height:36px}.sub{margin:3px 0}#msg{margin:5px 0;font-size:.9rem}.go{padding:10px}.bmc{margin:8px 0 4px;padding:8px}footer{font-size:.75rem;padding-bottom:2px}}
 </style></head><body><main>
 <header><h1><svg viewBox="0 0 512 512" width="44" height="44" aria-hidden="true"><rect width="512" height="512" rx="110" fill="#6aaa64"/><rect x="80" y="112" width="352" height="320" rx="72" fill="#fff"/><path d="M164 80v70M348 80v70" stroke="#c9b458" stroke-width="44" stroke-linecap="round"/><path d="M160 254q30-40 60 0M292 254q30-40 60 0M212 326q44 52 88 0" fill="none" stroke="#1a1a1b" stroke-width="24" stroke-linecap="round"/><ellipse cx="144" cy="320" rx="30" ry="20" fill="#ff8fab"/><ellipse cx="368" cy="320" rx="30" ry="20" fill="#ff8fab"/></svg><span>Year<i>boop</i></span></h1><button class="icon" id="hb" aria-label="How to play">?</button></header>
 <p class="sub">Drag into order: oldest (top) to newest (bottom).</p>
@@ -95,7 +115,7 @@ li.miss{background:#c9b458;border-color:#c9b458;color:#fff}
 <p id="msg" role="status">Loading…</p>
 <button class="go" id="act" disabled>Check order</button>
 <a class="bmc" href="https://www.buymeacoffee.com/tinyinfinity" target="_blank" rel="noopener">☕ Buy Me a Coffee</a>
-<footer>© 2027 Yearboop. All rights reserved. | <a href="#" id="cl">Contact me</a></footer></main>
+<footer>© 2027 Yearboop. All rights reserved. | <a href="#" id="cl">Contact us</a></footer></main>
 <dialog id="end"><h2 id="etitle"></h2><p id="etext"></p>
 <div class="stats"><div><b id="p"></b>Played</div><div><b id="w"></b>Win %</div><div><b id="k"></b>Streak</div><div><b id="m"></b>Best</div></div>
 <p>Next puzzle in <b id="next"></b></p><div class="row"><button class="go" id="share">Share</button><button class="alt" id="ex">Close</button></div></dialog>
@@ -104,7 +124,7 @@ li.miss{background:#c9b458;border-color:#c9b458;color:#fff}
 <div class="step"><i>✓</i><div><strong>Check your order</strong><small>Right spots turn green, reveal the year and lock.</small></div></div>
 <div class="step"><i>3</i><div><strong>Three checks</strong><small>Get all seven in place to win.</small></div></div>
 <button class="go" id="hx">Let’s play</button></dialog>
-<dialog id="contact"><h2>Contact me</h2><form action="https://formspree.io/f/xovjgvvq" method="POST"><input type="hidden" name="_subject" value="Yearboop message"><input name="name" placeholder="Name" aria-label="Name" required><input type="email" name="_replyto" placeholder="Email" aria-label="Email" required><textarea name="message" placeholder="Message" aria-label="Message" rows="4" maxlength="500" required></textarea><div class="row"><button class="go">Send</button><button type="button" class="alt" id="cx">Close</button></div></form></dialog>
+<dialog id="contact"><h2>Contact us</h2><form action="https://formspree.io/f/xovjgvvq" method="POST"><input type="hidden" name="_subject" value="Yearboop message"><input name="name" placeholder="Name" aria-label="Name" required><input type="email" name="_replyto" placeholder="Email" aria-label="Email" required><textarea name="message" placeholder="Message" aria-label="Message" rows="4" maxlength="500" required></textarea><div class="row"><button class="go">Send</button><button type="button" class="alt" id="cx">Close</button></div></form></dialog>
 <script>
 const $=id=>document.getElementById(id),N=7,CHECKS=3;
 function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -163,7 +183,7 @@ $('share').onclick=async()=>{
 $('ex').onclick=()=>$('end').close();
 $('act').onclick=()=>{
   if(s.done)return results();
-  s.locks=items.map((e,i)=>e===answer[i]);s.rows.push(s.locks.map(x=>x?'🟩':'🟨').join(''));
+  s.locks=items.map((e,i)=>e===answer[i]);s.rows.push(s.locks.map(x=>x?'🟩':'⬜').join(''));
   s.won=s.locks.every(x=>x);
   if(s.won||s.rows.length===CHECKS){s.done=true;s.streak=s.won?(s.last===num-1?s.streak+1:1):0;s.last=num;
     const t=s.totals||{p:0,w:0,m:0};t.p++;if(s.won)t.w++;t.m=Math.max(t.m,s.streak);s.totals=t;
