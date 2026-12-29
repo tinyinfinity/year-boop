@@ -108,6 +108,21 @@ li{flex:1;height:auto;min-height:0;max-height:64px;margin:0}
 #msg{margin:8px 0}.go{padding:12px}
 .bmc{margin:10px 0 8px;padding:11px}footer{padding-bottom:6px}
 @media(max-height:700px){header{margin-top:6px}h1{font-size:1.7rem}h1 svg{width:36px;height:36px}.sub{margin:3px 0}#msg{margin:5px 0;font-size:.9rem}.go{padding:10px}.bmc{margin:8px 0 4px;padding:8px}footer{font-size:.75rem;padding-bottom:2px}}
+/* buttons sit right under the cards; cards only shrink when the screen is short */
+main{height:auto;min-height:0;max-height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+main>ol{flex:0 1 496px;min-height:276px}
+li{flex:1 1 0;min-height:36px}
+/* right answers: green outline, with a check or cross so color is not the only clue */
+:root{--hit:#4f9a49;--hitbg:#fff;--hittag:#fff}
+@media(prefers-color-scheme:dark){:root{--hit:#7cc576;--hitbg:#161f17;--hittag:#132012}}
+li.ok{background:var(--hitbg);border-color:var(--hit);color:var(--ink)}
+li.ok b{background:var(--hit);color:var(--hittag)}
+li.ok::before,li.miss::before{display:block;width:14px;text-align:center;font-weight:800;font-size:1rem}
+li.ok::before{content:"✓";color:var(--hit)}li.miss::before{content:"✕";color:var(--miss)}
+/* footer link: color change only */
+footer a{display:inline;padding:0;border-radius:0;background:none}
+@media(hover:hover){footer a:hover{background:none;color:#1d72e8}}
+footer a:active{background:none;color:#0a469e}
 </style></head><body><main>
 <header><h1><svg viewBox="0 0 512 512" width="44" height="44" aria-hidden="true"><rect width="512" height="512" rx="110" fill="#6aaa64"/><rect x="80" y="112" width="352" height="320" rx="72" fill="#fff"/><path d="M164 80v70M348 80v70" stroke="#c9b458" stroke-width="44" stroke-linecap="round"/><path d="M160 254q30-40 60 0M292 254q30-40 60 0M212 326q44 52 88 0" fill="none" stroke="#1a1a1b" stroke-width="24" stroke-linecap="round"/><ellipse cx="144" cy="320" rx="30" ry="20" fill="#ff8fab"/><ellipse cx="368" cy="320" rx="30" ry="20" fill="#ff8fab"/></svg><span>Year<i>boop</i></span></h1><button class="icon" id="hb" aria-label="How to play">?</button></header>
 <p class="sub">Drag into order: oldest (top) to newest (bottom).</p>
@@ -140,7 +155,7 @@ const now=new Date(),num=Math.max(0,(Date.UTC(now.getFullYear(),now.getMonth(),n
 let items,answer,s,drag=null;
 const save=()=>{s.order=items.map(e=>e.t);try{localStorage.setItem('yearboop',JSON.stringify(s))}catch(e){}};
 const locked=i=>s.done||!!s.locks[i];
-let flash=false;
+let fresh=new Set();
 function confetti(){const c=['#6aaa64','#c9b458','#787c7e','#6aaa64','#c9b458'];for(let i=0;i<70;i++){const d=document.createElement('div');d.className='bit';d.style.cssText=`left:${Math.random()*100}vw;background:${c[i%5]};animation-delay:${Math.random()*.6}s`;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}}
 function draw(){
   $('list').innerHTML='';
@@ -148,7 +163,7 @@ function draw(){
     const li=document.createElement('li');li.dataset.i=i;li.tabIndex=locked(i)?-1:0;li.innerHTML='<span></span>';li.firstChild.textContent=e.t;
     if(s.locks[i])li.className='ok';else if(s.done)li.className='miss';
     li.insertAdjacentHTML('beforeend','<b>'+(locked(i)?e.y:'????')+'</b>');
-    if(locked(i)){li.classList.add('done');if(flash){li.classList.add('flip');li.style.animationDelay=i*90+'ms'}}
+    if(locked(i)){li.classList.add('done');if(fresh.has(e)){li.classList.add('flip');li.style.animationDelay=i*90+'ms'}}
     $('list').appendChild(li);
   });
   const left=CHECKS-s.rows.length;
@@ -183,12 +198,13 @@ $('share').onclick=async()=>{
 $('ex').onclick=()=>$('end').close();
 $('act').onclick=()=>{
   if(s.done)return results();
+  const was=new Set(items.filter((e,i)=>s.locks[i]));
   s.locks=items.map((e,i)=>e===answer[i]);s.rows.push(s.locks.map(x=>x?'🟩':'⬜').join(''));
   s.won=s.locks.every(x=>x);
   if(s.won||s.rows.length===CHECKS){s.done=true;s.streak=s.won?(s.last===num-1?s.streak+1:1):0;s.last=num;
     const t=s.totals||{p:0,w:0,m:0};t.p++;if(s.won)t.w++;t.m=Math.max(t.m,s.streak);s.totals=t;
     if(!s.won){const right=new Set(items.filter((e,i)=>s.locks[i]));items=answer.slice();s.locks=items.map(e=>right.has(e))}}
-  save();flash=true;draw();flash=false;if(s.won)confetti();if(s.done)setTimeout(results,1800);
+  save();fresh=new Set(items.filter((e,i)=>locked(i)&&!was.has(e)));draw();fresh=new Set();if(s.won)confetti();if(s.done)setTimeout(results,1800);
 };
 $('hb').onclick=()=>$('help').showModal();$('hx').onclick=()=>$('help').close();
 $('cl').onclick=e=>{e.preventDefault();$('contact').showModal()};$('cx').onclick=()=>$('contact').close();
